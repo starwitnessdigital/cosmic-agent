@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Agent — Ask the Stars</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #07071a;
+      --surface:   #0e0e2c;
+      --surface2:  #141438;
+      --gold:      #e8c96e;
+      --gold2:     #f5dfa0;
+      --violet:    #7c5cbf;
+      --violet2:   #a07de0;
+      --text:      #d4d0e8;
+      --muted:     #7a7898;
+      --border:    rgba(124, 92, 191, 0.25);
+      --radius:    14px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Georgia', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Star canvas ────────────────────────────────── */
+    #stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Nav ─────────────────────────────────────────── */
+    nav {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 48px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 7, 26, 0.7);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-logo {
+      font-size: 1.35rem;
+      font-style: italic;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      text-decoration: none;
+    }
+
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      letter-spacing: 0.05em;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: var(--text); }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .btn-outline {
+      border: 1px solid var(--violet);
+      color: var(--violet2);
+      background: transparent;
+    }
+    .btn-outline:hover { background: rgba(124,92,191,0.15); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c5cbf, #5c3d9e);
+      color: #fff;
+      border: none;
+      box-shadow: 0 0 24px rgba(124,92,191,0.35);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #9070d4, #7254b8);
+      box-shadow: 0 0 36px rgba(124,92,191,0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #c4993a, #e8c96e);
+      color: #0a0a1a;
+      border: none;
+      box-shadow: 0 0 24px rgba(232,201,110,0.3);
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 40px rgba(232,201,110,0.5);
+    }
+
+    /* ── Hero ─────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      padding: 110px 24px 80px;
+    }
+
+    .hero-eyebrow {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 28px;
+    }
+
+    .hero-headline {
+      font-size: clamp(2.8rem, 6vw, 5.2rem);
+      font-style: italic;
+      font-weight: 400;
+      line-height: 1.12;
+      color: #fff;
+      text-shadow: 0 0 60px rgba(232,201,110,0.2);
+      margin-bottom: 24px;
+    }
+
+    .hero-headline span { color: var(--gold); }
+
+    .hero-sub {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto 44px;
+      line-height: 1.7;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 300;
+    }
+
+    .hero-cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+    .hero-trust {
+      margin-top: 52px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Readings section ────────────────────────────── */
+    section {
+      position: relative;
+      z-index: 5;
+    }
+
+    .section-eyebrow {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      font-style: italic;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .readings {
+      padding: 80px 24px;
+      background: linear-gradient(180deg, transparent, rgba(14,14,44,0.6) 50%, transparent);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 28px;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(124,92,191,0.25);
+    }
+
+    .card-sign {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .card-glyph {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .card-body {
+      font-size: 0.97rem;
+      line-height: 1.75;
+      color: var(--text);
+    }
+
+    .card-footer {
+      margin-top: 20px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ── Features ──────────────────────────────────── */
+    .features {
+      padding: 80px 24px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 32px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .feature {
+      text-align: center;
+    }
+
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    .feature-title {
+      font-size: 1rem;
+      color: var(--gold2);
+      margin-bottom: 8px;
+    }
+
+    .feature-desc {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.87rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── Pricing ────────────────────────────────────── */
+    .pricing {
+      padding: 80px 24px;
+      text-align: center;
+    }
+
+    .pricing-card {
+      background: var(--surface);
+      border: 1px solid rgba(232,201,110,0.3);
+      border-radius: 20px;
+      padding: 52px 44px;
+      max-width: 420px;
+      margin: 0 auto;
+      box-shadow: 0 0 60px rgba(232,201,110,0.08), 0 0 120px rgba(124,92,191,0.1);
+    }
+
+    .pricing-plan {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+
+    .pricing-amount {
+      font-size: 3.8rem;
+      color: #fff;
+      font-weight: 300;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .pricing-amount sup {
+      font-size: 1.4rem;
+      vertical-align: super;
+      color: var(--gold2);
+    }
+
+    .pricing-period {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+
+    .pricing-features {
+      list-style: none;
+      margin-bottom: 40px;
+      text-align: left;
+    }
+
+    .pricing-features li {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.92rem;
+      color: var(--text);
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pricing-features li::before {
+      content: '✦';
+      color: var(--gold);
+      font-size: 0.6rem;
+      flex-shrink: 0;
+    }
+
+    .pricing-note {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+
+    /* ── Footer ─────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      padding: 48px 24px;
+      border-top: 1px solid var(--border);
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    footer a { color: var(--violet2); text-decoration: none; }
+    footer a:hover { color: var(--gold); }
+
+    .footer-logo {
+      font-size: 1.1rem;
+      font-style: italic;
+      font-family: 'Georgia', serif;
+      color: var(--gold);
+      margin-bottom: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- Navigation -->
+<nav>
+  <a href="/" class="nav-logo">✦ Cosmic Agent</a>
+  <div class="nav-links">
+    <a href="#readings" class="nav-link">Readings</a>
+    <a href="#pricing" class="nav-link">Pricing</a>
+    <a href="/chat" class="btn btn-outline">Try Free</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <p class="hero-eyebrow">AI-powered astrology &amp; cosmic guidance</p>
+  <h1 class="hero-headline">Ask the <span>Stars</span></h1>
+  <p class="hero-sub">
+    Meet Celeste — your personal AI astrologer. Real-time horoscopes, tarot, birth charts,
+    moon rituals, and more. Available whenever the cosmos calls.
+  </p>
+  <div class="hero-cta">
+    <a href="#pricing" class="btn btn-gold" id="cta-start">Start Reading — $9.99/mo</a>
+    <a href="/chat" class="btn btn-outline">Try a free reading</a>
+  </div>
+  <p class="hero-trust">Cancel anytime &nbsp;·&nbsp; No credit card for free trial &nbsp;·&nbsp; Powered by Claude AI</p>
+</section>
+
+<!-- Sample Readings -->
+<section class="readings" id="readings">
+  <p class="section-eyebrow">Today's readings</p>
+  <h2 class="section-title">What the stars are saying</h2>
+  <div class="cards">
+    <div class="card">
+      <span class="card-glyph">♓</span>
+      <p class="card-sign">Pisces · Daily Horoscope</p>
+      <p class="card-body">
+        Neptune's dreamy veil lifts today, revealing a truth you've been circling for weeks.
+        Your intuition is running sharper than logic right now — trust the quiet pull
+        toward what feels like home. A creative project stalled in February is ready to breathe again.
+      </p>
+      <p class="card-footer">✦ Moon in Scorpio amplifies your psychic gifts tonight</p>
+    </div>
+    <div class="card">
+      <span class="card-glyph">♏</span>
+      <p class="card-sign">Scorpio · Three-Card Tarot</p>
+      <p class="card-body">
+        The Tower, The High Priestess, The World — a clear arc emerges. Something that felt
+        like collapse was actually excavation. The High Priestess asks you to sit with what
+        you know but haven't spoken aloud. By the end of this cycle, you arrive whole.
+      </p>
+      <p class="card-footer">✦ Saturn trine your natal Mars — endurance pays off</p>
+    </div>
+    <div class="card">
+      <span class="card-glyph">♊</span>
+      <p class="card-sign">Gemini · Compatibility Reading</p>
+      <p class="card-body">
+        Your Mercury aligns with their Venus in the 7th house — rare and beautiful. You speak,
+        they feel it. They act, you understand exactly why. The synastry score is 87/100.
+        The one friction point: different rhythms around solitude. Worth discussing openly.
+      </p>
+      <p class="card-footer">✦ Venus enters your sign in 9 days — timing is everything</p>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="features">
+  <p class="section-eyebrow">Everything included</p>
+  <h2 class="section-title">Your complete cosmic toolkit</h2>
+  <div class="features-grid">
+    <div class="feature">
+      <span class="feature-icon">🌙</span>
+      <h3 class="feature-title">Daily Horoscopes</h3>
+      <p class="feature-desc">Personalized readings for all 12 signs, updated every morning.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🔮</span>
+      <h3 class="feature-title">Tarot Spreads</h3>
+      <p class="feature-desc">Single cards to 10-card Celtic Cross, love, career, and more.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">⭐</span>
+      <h3 class="feature-title">Birth Charts</h3>
+      <p class="feature-desc">Full natal chart — Sun, Moon, Rising, houses, and aspects.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">💠</span>
+      <h3 class="feature-title">Compatibility</h3>
+      <p class="feature-desc">Deep synastry readings with a compatibility score breakdown.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🌕</span>
+      <h3 class="feature-title">Moon Phases</h3>
+      <p class="feature-desc">Current phase, ritual suggestions, and next full/new moon dates.</p>
+    </div>
+    <div class="feature">
+      <span class="feature-icon">🔢</span>
+      <h3 class="feature-title">Numerology</h3>
+      <p class="feature-desc">Life Path, Expression, Soul Urge, and Personality numbers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section class="pricing" id="pricing">
+  <p class="section-eyebrow">Simple pricing</p>
+  <h2 class="section-title">One plan. Everything included.</h2>
+  <div class="pricing-card">
+    <p class="pricing-plan">Cosmic Membership</p>
+    <div class="pricing-amount"><sup>$</sup>9.99</div>
+    <p class="pricing-period">per month — cancel any time</p>
+    <ul class="pricing-features">
+      <li>Unlimited conversations with Celeste</li>
+      <li>Daily horoscopes for your sign</li>
+      <li>Full tarot spreads (6 types)</li>
+      <li>Birth chart &amp; compatibility readings</li>
+      <li>Moon phase &amp; retrograde tracker</li>
+      <li>Crystal &amp; chakra guidance</li>
+      <li>Numerology (Life Path + full reading)</li>
+      <li>Daily push notification horoscopes</li>
+    </ul>
+    <a href="#" class="btn btn-gold" id="pricing-cta" style="width:100%;text-align:center;padding:14px;">
+      Start Your Reading
+    </a>
+    <p class="pricing-note">First reading is always free. No card required to try.</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p class="footer-logo">✦ Cosmic Agent</p>
+  <div class="footer-links">
+    <a href="/chat">Start Reading</a>
+    <a href="#pricing">Pricing</a>
+    <a href="mailto:admin@hintofintellect.com">Support</a>
+  </div>
+  <p>&copy; 2026 Cosmic Agent &nbsp;·&nbsp; Powered by Claude AI &amp; Star Witness API &nbsp;·&nbsp; <a href="#">Privacy</a></p>
+</footer>
+
+<script>
+  // ── Animated star field ──────────────────────────────────────────────────
+  (function () {
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let W, H, stars, constellations;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      init();
+    }
+
+    function rand(min, max) { return min + Math.random() * (max - min); }
+
+    function init() {
+      const count = Math.floor((W * H) / 5000);
+      stars = Array.from({ length: count }, () => ({
+        x: rand(0, W), y: rand(0, H),
+        r: rand(0.3, 1.6),
+        a: rand(0.2, 1),
+        da: rand(-0.003, 0.003),
+        speed: rand(0.01, 0.04),
+      }));
+
+      // Build a few constellation edges between nearby stars
+      constellations = [];
+      for (let i = 0; i < Math.min(stars.length, 60); i++) {
+        for (let j = i + 1; j < Math.min(stars.length, 60); j++) {
+          const dx = stars[i].x - stars[j].x;
+          const dy = stars[i].y - stars[j].y;
+          const d  = Math.sqrt(dx*dx + dy*dy);
+          if (d < 90 && Math.random() < 0.08) {
+            constellations.push([i, j]);
+          }
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Constellation lines
+      ctx.strokeStyle = 'rgba(160, 125, 224, 0.06)';
+      ctx.lineWidth   = 0.6;
+      for (const [i, j] of constellations) {
+        ctx.beginPath();
+        ctx.moveTo(stars[i].x, stars[i].y);
+        ctx.lineTo(stars[j].x, stars[j].y);
+        ctx.stroke();
+      }
+
+      // Stars
+      for (const s of stars) {
+        s.a += s.da;
+        if (s.a > 1 || s.a < 0.1) s.da *= -1;
+        s.y += s.speed;
+        if (s.y > H) { s.y = 0; s.x = rand(0, W); }
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 245, 220, ${s.a})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    draw();
+  })();
+
+  // ── Wire up payment link from server config ──────────────────────────────
+  (async function () {
+    try {
+      const res  = await fetch('/api/config');
+      const cfg  = await res.json();
+      const link = cfg.payment_link;
+      document.getElementById('cta-start').href    = link;
+      document.getElementById('pricing-cta').href  = link;
+    } catch (_) { /* keep href="#" fallback */ }
+  })();
+</script>
+</body>
+</html>

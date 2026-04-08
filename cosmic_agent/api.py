@@ -3,7 +3,10 @@
 import os
 import httpx
 
-BASE_URL = "https://star-witness-api-production.up.railway.app"
+BASE_URL = os.environ.get(
+    "STAR_WITNESS_BASE_URL",
+    "https://star-witness-api-production.up.railway.app",
+)
 _TIMEOUT = 30.0
 
 
